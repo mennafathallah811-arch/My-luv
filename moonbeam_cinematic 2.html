@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Midnight Surprise — Tap to Reveal</title>
+<style>
+  :root{
+    --bg1: #f8f1ff;
+    --bg2: #efe6fb;
+    --accent: #8a6bff;
+    --dark: #2a0838;
+    --white: #ffffff;
+  }
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--dark);-webkit-font-smoothing:antialiased;}
+  .stage{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .card{width:960px;max-width:96%;border-radius:20px;overflow:hidden;position:relative;box-shadow:0 30px 70px rgba(138,107,255,0.12);background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.85));}
+  .content{padding:28px;display:flex;gap:20px;align-items:stretch;flex-direction:column;}
+  .visual{position:relative;min-height:420px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg, rgba(138,107,255,0.06), rgba(255,255,255,0.02));display:flex;align-items:center;justify-content:center;}
+  .moon{position:absolute;right:6%;top:6%;width:300px;height:300px;border-radius:50%;background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.6), rgba(138,107,255,0.06) 35%, rgba(138,107,255,0.02) 60%);filter:blur(28px);opacity:0.95;pointer-events:none;}
+  .stars{position:absolute;inset:0;pointer-events:none;z-index:2;}
+  .centerBox{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;text-align:center;}
+  .title{font-size:20px;font-weight:700;color:var(--dark);}
+  .subtitle{color:rgba(42,8,56,0.65);font-size:14px;}
+  .tapBtn{background:linear-gradient(90deg,var(--accent),#b88eff);color:white;padding:14px 18px;border-radius:14px;border:0;font-weight:700;font-size:16px;box-shadow:0 12px 30px rgba(138,107,255,0.18);cursor:pointer;}
+  .revealWrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:all .8s cubic-bezier(.2,.9,.3,1);transform:scale(.98);z-index:4;}
+  .revealWrap.active{opacity:1;pointer-events:auto;transform:scale(1);}
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.95));padding:22px;border-radius:16px;max-width:760px;text-align:center;box-shadow:0 30px 60px rgba(138,107,255,0.06);border:1px solid rgba(138,107,255,0.06);}
+  .opening{font-size:15px;color:rgba(42,8,56,0.7);margin-bottom:8px;opacity:0;transform:translateY(6px);animation:fadeUp .6s forwards .4s;}
+  .quote{font-size:22px;font-weight:800;color:var(--dark);margin:8px 0;opacity:0;transform:translateY(8px);animation:fadeUp .7s forwards .9s;}
+  .message{font-size:15px;line-height:1.6;color:var(--dark);margin-top:12px;opacity:0;transform:translateY(8px);animation:fadeUp .8s forwards 1.6s;max-height:320px;overflow:auto;}
+  .closing{margin-top:14px;font-weight:700;color:var(--accent);font-size:16px;opacity:0;transform:translateY(8px);animation:fadeUp .8s forwards 2.6s;}
+  .playSmall{margin-top:10px;padding:10px 14px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--accent),#b88eff);color:white;font-weight:700;cursor:pointer;opacity:0;transform:translateY(8px);animation:fadeUp .7s forwards 2.1s;}
+  @keyframes fadeUp{to{opacity:1;transform:translateY(0);}}
+  /* confetti canvas */
+  canvas#confetti{position:absolute;inset:0;pointer-events:none;z-index:6;}
+  /* responsive */
+  @media(max-width:880px){
+    .visual{min-height:560px;}
+    .moon{width:200px;height:200px;right:4%;top:6%;}
+    .title{font-size:18px}
+    .quote{font-size:20px}
+  }
+</style>
+</head>
+<body>
+<div class="stage" role="main">
+  <div class="card" aria-live="polite">
+    <div class="content">
+      <div class="visual" id="visual">
+        <div class="moon" aria-hidden="true"></div>
+        <div class="stars" id="stars"></div>
+
+        <div class="centerBox" id="centerBox">
+          <div class="title">A little surprise for midnight</div>
+          <div class="subtitle">Tap to reveal your surprise 🌙 — plays best with sound on</div>
+          <button id="tapReveal" class="tapBtn">Tap to reveal your surprise 🌙</button>
+        </div>
+
+        <div class="revealWrap" id="revealWrap" aria-hidden="true">
+          <div class="panel" role="region" aria-label="Birthday reveal">
+            <div class="opening" id="opening">For you — from someone who still smiles when your name pops up.</div>
+            <div class="quote" id="mainQuote">"I didn’t mean to fall for you, but here I am, hopelessly yours."</div>
+            <div class="message" id="longMessage">
+              <!-- message inserted by script -->
+            </div>
+            <div class="closing" id="closingText">Happy birthday, my moonbeam.</div>
+            <button id="playMusic" class="playSmall" aria-label="Play music">Play the song</button>
+          </div>
+        </div>
+
+        <canvas id="confetti"></canvas>
+      </div>
+
+      <div style="padding:12px 6px;text-align:center;color:rgba(42,8,56,0.6);font-size:13px;">
+        Made with ♥ — midnight surprise. Open on mobile for full effect.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- audio (replace src with hosted mp3 URL of "From The Start - Laufey" if you have it) -->
+<audio id="bgAudio" preload="auto" crossorigin="anonymous">
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_9c8d2a8fb6.mp3?filename=relaxing-music-11292.mp3" type="audio/mpeg">
+  Your browser does not support the audio element.
+</audio>
+
+<script>
+(function(){
+  const longMsg = "Sometimes I wish you could see how my heart holds you when my hands can’t. It’s so full of you that I can hardly call it my own anymore. Meeting you was like listening to a song for the first time and knowing deep down it would always be my favorite. Before you, I never knew what it felt like to think of someone and smile for no reason at all — but now, it happens all the time. My feelings for you don’t come from what my eyes have seen, but from what my heart has felt. You have a place in my heart that no one could ever take, because no one else is you. I just hope I can make you as happy as you make me, because you’re my never-ending thought — the one that stays even when everything else fades. I love you, my beloved… to the moon and back, to infinity and beyond, forever and ever.";
+  document.getElementById('longMessage').textContent = longMsg;
+
+  const tapBtn = document.getElementById('tapReveal');
+  const reveal = document.getElementById('revealWrap');
+  const playBtn = document.getElementById('playMusic');
+  const bgAudio = document.getElementById('bgAudio');
+  const confettiCanvas = document.getElementById('confetti');
+  const starsContainer = document.getElementById('stars');
+
+  // create star field
+  function makeStars(count=35){
+    starsContainer.innerHTML = '';
+    for(let i=0;i<count;i++){
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.style.position = 'absolute';
+      s.style.left = Math.random()*100 + '%';
+      s.style.top = Math.random()*100 + '%';
+      const size = 1 + Math.random()*3;
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.borderRadius = '50%';
+      s.style.background = 'white';
+      s.style.opacity = 0.2 + Math.random()*0.9;
+      s.style.boxShadow = '0 0 10px rgba(138,107,255,0.25)';
+      s.style.animation = 'twinkle ' + (2 + Math.random()*3) + 's infinite';
+      starsContainer.appendChild(s);
+    }
+  }
+  makeStars(35);
+
+  // confetti setup
+  const ctx = confettiCanvas.getContext && confettiCanvas.getContext('2d');
+  function resizeCanvas(){ confettiCanvas.width = confettiCanvas.offsetWidth; confettiCanvas.height = confettiCanvas.offsetHeight; }
+  window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+  function launchConfetti(){
+    if(!ctx) return;
+    const W = confettiCanvas.width, H = confettiCanvas.height;
+    const parts = [];
+    const colors = ['#8a6bff','#ffd6f0','#ffd76b','#b3ffd6','#9bd1ff'];
+    for(let i=0;i<120;i++){
+      parts.push({ x: Math.random()*W, y: -Math.random()*H, w: 6+Math.random()*8, h: 6+Math.random()*8, color: colors[Math.floor(Math.random()*colors.length)], rot: Math.random()*360, speed: 2+Math.random()*4 });
+    }
+    let active = true;
+    function step(){
+      ctx.clearRect(0,0,W,H);
+      for(const p of parts){
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot*Math.PI/180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+        ctx.restore();
+        p.y += p.speed;
+        p.x += Math.sin(Date.now()/600 + p.x)*0.6;
+        p.rot += 4;
+        if(p.y > H + 40){ p.y = -40; p.x = Math.random()*W; }
+      }
+      if(active) requestAnimationFrame(step);
+    }
+    step();
+    setTimeout(()=>{ active=false; ctx.clearRect(0,0,W,H); }, 10000);
+  }
+
+  // reveal handler (user-initiated tap)
+  tapBtn.addEventListener('click', function(){
+    // hide center box and show reveal
+    reveal.classList.add('active');
+    document.getElementById('centerBox').style.opacity = '0';
+    document.getElementById('centerBox').style.pointerEvents = 'none';
+    // small entrance animations: launch confetti slightly after
+    setTimeout(()=> launchConfetti(), 400);
+    // autoplay music attempt on tap (user gesture allowed)
+    bgAudio.play().then(()=> {
+      // if it plays immediately, reflect on UI
+      playBtn.textContent = 'Playing ♪';
+      playBtn.disabled = true;
+    }).catch(()=> {
+      // if blocked, leave play button for user to press
+    });
+  });
+
+  // play button fallback
+  playBtn.addEventListener('click', function(){
+    bgAudio.play().then(()=> {
+      playBtn.textContent = 'Playing ♪';
+      playBtn.disabled = true;
+    }).catch(()=> alert('Playback blocked. Try tapping Play again.'));
+  });
+
+  // ensure canvas resizes
+  function readyResize(){ resizeCanvas(); for(const s of document.querySelectorAll('.star')) s.style.animationDuration = (1.8 + Math.random()*2.5)+'s'; }
+  setTimeout(readyResize,300);
+
+  // small CSS keyframe injection for twinkle
+  const style = document.createElement('style');
+  style.innerHTML = '@keyframes twinkle {0%{opacity:0.2;transform:scale(.9)}50%{opacity:1;transform:scale(1.4)}100%{opacity:0.3;transform:scale(.95)}}';
+  document.head.appendChild(style);
+
+})();
+</script>
+</body>
+</html>
